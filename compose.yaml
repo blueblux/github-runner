@@ -1,0 +1,27 @@
+# Self-hosted GitHub Actions runner. Setup and operation: README.md.
+services:
+  runner:
+    image: ghcr.io/blueblux/github-runner:${RUNNER_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 60s
+    # Jobs share the host with other services; a job over the limit is OOM-killed in this
+    # container, and on host memory pressure the kernel kills the runner before its neighbours.
+    mem_limit: ${RUNNER_MEMORY:-2g}
+    memswap_limit: ${RUNNER_MEMORY:-2g}
+    oom_score_adj: 500
+    environment:
+      RUNNER_URL: ${RUNNER_URL:?Set RUNNER_URL, e.g. https://github.com/<org> or https://github.com/<owner>/<repo>}
+      RUNNER_NAME: ${RUNNER_NAME:?Set RUNNER_NAME, e.g. <host>-x64 or <host>-arm64}
+    volumes:
+      # Registration (.runner, .credentials*); create with: install -d -m 700 -o 1001 -g 1001 state
+      - ./state:/state
+      - runner-work:/work
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  runner-work:
