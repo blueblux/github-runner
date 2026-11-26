@@ -22,7 +22,7 @@ SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
 RUN apt-get update \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-    ca-certificates curl git gzip jq tar unzip xz-utils zip \
+    ca-certificates curl git gzip jq libatomic1 python3 tar unzip xz-utils zip \
   && rm -rf /var/lib/apt/lists/*
 
 RUN case "$TARGETARCH" in \
@@ -50,6 +50,9 @@ RUN case "$TARGETARCH" in \
 RUN useradd --create-home --uid 1001 --shell /bin/bash runner \
   && install -d -o runner -g runner /state /work \
   && chown -R runner:runner /opt/actions-runner
+
+# Static ffmpeg and ffprobe builds (https://github.com/wader/static-ffmpeg), pinned by index digest.
+COPY --from=mwader/static-ffmpeg:9.1@sha256:dd09509d8c2152bfa601c8c20e3dd166bde906d37951b9f7e8bbd922267f5ac9 /ffmpeg /ffprobe /usr/local/bin/
 
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/github-runner
 

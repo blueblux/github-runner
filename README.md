@@ -6,8 +6,11 @@ run with Docker Compose. One stack per host; amd64 and arm64 hosts use the same 
 Image: `ghcr.io/blueblux/github-runner` (`linux/amd64`, `linux/arm64`).
 
 - Actions runner 2.338.2, running as the unprivileged user `runner` (uid 1001, no sudo).
-- Tools: git, jq, yq 4.48.1, gh 2.105.0, curl, tar, zip/unzip, xz. Every download is checked
-  against a pinned sha256.
+- Tools: git, jq, yq 4.48.1, gh 2.105.0, python3, curl, tar, zip/unzip, xz, plus libatomic1
+  (needed by Node.js-based installers such as pnpm's). Every download is checked against a
+  pinned sha256.
+- ffmpeg and ffprobe 9.1: static builds copied from
+  [`mwader/static-ffmpeg`](https://github.com/wader/static-ffmpeg), pinned by digest.
 - **No Docker.** Neither the daemon nor the CLI is in the image, and the host's Docker socket is
   never mounted. Jobs that build or run containers belong on GitHub-hosted runners.
 - Persistent registration: the runner registers once and keeps its credentials in `./state`, so
