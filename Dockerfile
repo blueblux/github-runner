@@ -1,11 +1,15 @@
-# Self-hosted GitHub Actions runner: unprivileged, no Docker, with git, jq, yq, gh and ffmpeg.
+# Self-hosted GitHub Actions runner: unprivileged, no Docker, with git, jq, yq, gh, ffmpeg and
+# the system libraries Playwright's Chromium needs (jobs have no sudo to install them).
 # Builds natively for linux/amd64 and linux/arm64. gh and ffmpeg come from Ubuntu's apt; the
 # runner and yq are pinned releases: bump a version together with both of its sha256 values
 # (from the release's asset digests).
+# Node is only mounted into the one step that installs those libraries; it is not in the image.
+FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS node
+
 FROM ubuntu:24.04
 
 LABEL org.opencontainers.image.source=https://github.com/blueblux/github-runner \
-  org.opencontainers.image.description="Unprivileged self-hosted GitHub Actions runner with git, jq, yq, gh and ffmpeg" \
+  org.opencontainers.image.description="Unprivileged self-hosted GitHub Actions runner with git, jq, yq, gh, ffmpeg and Playwright Chromium system libraries" \
   org.opencontainers.image.licenses=MIT
 
 ARG TARGETARCH
@@ -15,6 +19,8 @@ ARG RUNNER_SHA256_ARM64=670adb2f268fe21dcbb58b3db0e0aa9d5b3bddfe2c651481336e561f
 ARG YQ_VERSION=4.48.1
 ARG YQ_SHA256_AMD64=99df6047f5b577a9d25f969f7c3823ada3488de2e2115b30a0abb10d9324fd9f
 ARG YQ_SHA256_ARM64=0e46b5b926a9e57c526fa2bd8f8e38b7e17fbf6e2403ff1741f3b268e3363a9e
+# Must match the Playwright version the consuming repositories pin.
+ARG PLAYWRIGHT_VERSION=1.63.0
 
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
@@ -39,6 +45,11 @@ RUN case "$TARGETARCH" in \
   && echo "$yq_sha  /usr/local/bin/yq" | sha256sum -c - \
   && chmod 0755 /usr/local/bin/yq \
   && rm -rf /tmp/runner.tar.gz /var/lib/apt/lists/*
+
+RUN --mount=type=bind,from=node,source=/usr/local,target=/opt/node \
+  PATH="/opt/node/bin:$PATH" npm_config_cache=/tmp/npm-cache DEBIAN_FRONTEND=noninteractive \
+    npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium \
+  && rm -rf /tmp/npm-cache /tmp/node-compile-cache /var/lib/apt/lists/*
 
 RUN useradd --create-home --uid 1001 --shell /bin/bash runner \
   && install -d -o runner -g runner /state /work \

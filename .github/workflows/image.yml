@@ -48,7 +48,12 @@ jobs:
             git --version; jq --version; yq --version; gh --version | head -1
             python3 --version; ldconfig -p | grep -F libatomic.so.1 >/dev/null
             ffmpeg -hide_banner -version | sed -n 1p; ffprobe -hide_banner -version | sed -n 1p
-            for tool in docker sudo; do
+            # Playwright jobs have no sudo, so the OS libraries Chromium needs must be in the image.
+            libraries=$(ldconfig -p)
+            for lib in libnspr4.so libnss3.so libgbm.so.1 libasound.so.2; do
+              if ! grep -F "$lib" <<<"$libraries" >/dev/null; then echo "missing $lib in the image" >&2; exit 1; fi
+            done
+            for tool in docker sudo node npm npx; do
               if command -v "$tool"; then echo "unexpected $tool in the image" >&2; exit 1; fi
             done'
           # An unregistered runner must refuse to start with a hint, not crash.

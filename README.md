@@ -8,6 +8,9 @@ Image: `ghcr.io/blueblux/github-runner` (`linux/amd64`, `linux/arm64`).
 - Actions runner 2.338.2, running as the unprivileged user `runner` (uid 1001, no sudo).
 - Tools from Ubuntu 24.04's apt: git, jq, gh, ffmpeg/ffprobe, python3, curl, tar, zip/unzip, xz,
   plus libatomic1 (needed by Node.js-based installers such as pnpm's).
+- The system libraries and fonts [Playwright](https://playwright.dev) 1.63.0 needs to run
+  Chromium. The browser itself and Node.js are not on the image's `PATH`: jobs set up Node and
+  run `playwright install chromium`, without `--with-deps` (that needs root).
 - [yq](https://github.com/mikefarah/yq) 4.48.1 (mikefarah's Go yq; Ubuntu's `yq` package is a
   different, incompatible tool). The runner and yq downloads are checked against a pinned
   sha256.
@@ -90,6 +93,11 @@ docker build -t github-runner:local .
 
 To bump the runner or yq, change the version and both of its sha256 `ARG`s in the
 [`Dockerfile`](Dockerfile) (from the release's asset digests).
+
+To bump Playwright, set the `PLAYWRIGHT_VERSION` `ARG` in the [`Dockerfile`](Dockerfile) to the
+version the consuming repositories pin, and update the version in this README. The build installs
+that version's Chromium libraries using a Node.js image pinned by tag and digest, mounted only
+for that step.
 
 ## License
 
