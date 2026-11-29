@@ -24,12 +24,14 @@ ARG PLAYWRIGHT_VERSION=1.63.0
 
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
-RUN apt-get update \
+RUN --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
+  . /tmp/apt-mirror.sh \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     ca-certificates curl ffmpeg gh git gzip jq libatomic1 python3 tar unzip xz-utils zip \
   && rm -rf /var/lib/apt/lists/*
 
-RUN case "$TARGETARCH" in \
+RUN --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
+  case "$TARGETARCH" in \
       amd64) runner_arch=x64 runner_sha=$RUNNER_SHA256_AMD64 yq_sha=$YQ_SHA256_AMD64 ;; \
       arm64) runner_arch=arm64 runner_sha=$RUNNER_SHA256_ARM64 yq_sha=$YQ_SHA256_ARM64 ;; \
       *) echo "unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
@@ -39,6 +41,7 @@ RUN case "$TARGETARCH" in \
   && echo "$runner_sha  /tmp/runner.tar.gz" | sha256sum -c - \
   && mkdir -p /opt/actions-runner \
   && tar -xzf /tmp/runner.tar.gz -C /opt/actions-runner \
+  && . /tmp/apt-mirror.sh \
   && /opt/actions-runner/bin/installdependencies.sh \
   && curl -fsSL --retry 3 -o /usr/local/bin/yq \
     "https://github.com/mikefarah/yq/releases/download/v${YQ_VERSION}/yq_linux_${TARGETARCH}" \
@@ -47,7 +50,9 @@ RUN case "$TARGETARCH" in \
   && rm -rf /tmp/runner.tar.gz /var/lib/apt/lists/*
 
 RUN --mount=type=bind,from=node,source=/usr/local,target=/opt/node \
-  PATH="/opt/node/bin:$PATH" npm_config_cache=/tmp/npm-cache DEBIAN_FRONTEND=noninteractive \
+  --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
+  . /tmp/apt-mirror.sh \
+  && PATH="/opt/node/bin:$PATH" npm_config_cache=/tmp/npm-cache DEBIAN_FRONTEND=noninteractive \
     npx -y "playwright@${PLAYWRIGHT_VERSION}" install-deps chromium \
   && rm -rf /tmp/npm-cache /tmp/node-compile-cache /var/lib/apt/lists/*
 
