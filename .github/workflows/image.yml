@@ -47,6 +47,10 @@ jobs:
             ./config.sh --version
             git --version; jq --version; yq --version; gh --version | head -1
             aws --version
+            # pg_dump refuses servers newer than itself; the wrapper must pick the PGDG client.
+            for tool in psql pg_dump; do
+              "$tool" --version | tee /dev/stderr | grep -qF ") 19."
+            done
             python3 --version; ldconfig -p | grep -F libatomic.so.1 >/dev/null
             ffmpeg -hide_banner -version | sed -n 1p; ffprobe -hide_banner -version | sed -n 1p
             # Playwright jobs have no sudo, so the OS libraries Chromium needs must be in the image.
