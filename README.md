@@ -14,6 +14,8 @@ Image: `ghcr.io/blueblux/github-runner` (`linux/amd64`, `linux/arm64`).
 - [AWS CLI v2](https://docs.aws.amazon.com/cli/) 2.43.6 (`aws`), checked against a pinned sha256
   taken from the signed release zips. No credentials are baked in: jobs supply them, e.g. with
   `aws-actions/configure-aws-credentials` or `AWS_*` environment variables.
+- PostgreSQL 19 client (`psql`, `pg_dump`, `pg_restore`) from the
+  [PGDG apt repository](https://wiki.postgresql.org/wiki/Apt), which works with servers up to 19.
 - [yq](https://github.com/mikefarah/yq) 4.48.1 (mikefarah's Go yq; Ubuntu's `yq` package is a
   different, incompatible tool). The runner and yq downloads are checked against a pinned
   sha256.

@@ -1,16 +1,19 @@
-# Self-hosted GitHub Actions runner: unprivileged, no Docker, with git, jq, yq, gh, AWS CLI, ffmpeg
-# and the system libraries Playwright's Chromium needs (jobs have no sudo to install them).
+# Self-hosted GitHub Actions runner: unprivileged, no Docker, with git, jq, yq, gh, AWS CLI, psql,
+# ffmpeg and the system libraries Playwright's Chromium needs (jobs have no sudo to install them).
 # Builds natively for linux/amd64 and linux/arm64. gh and ffmpeg come from Ubuntu's apt; the
 # runner, yq and AWS CLI v2 are pinned releases: bump a version together with both of its sha256
 # values (runner and yq: the release's asset digests; AWS CLI: sha256sum of the zips after
 # checking their .sig with the AWS CLI Team key, FB5DB77FD5C118B80511ADA8A6310ACC4672475C).
+# The PostgreSQL client comes from the PGDG apt repository (pgdg.asc is its signing key,
+# B97B0AFCAA1A47F044F244A07FCC7D46ACCC4CF8): keep PG_CLIENT_MAJOR at or above the newest server
+# jobs talk to, since pg_dump refuses newer servers.
 # Node is only mounted into the one step that installs those libraries; it is not in the image.
 FROM node:24-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS node
 
 FROM ubuntu:24.04
 
 LABEL org.opencontainers.image.source=https://github.com/blueblux/github-runner \
-  org.opencontainers.image.description="Unprivileged self-hosted GitHub Actions runner with git, jq, yq, gh, AWS CLI, ffmpeg and Playwright Chromium system libraries" \
+  org.opencontainers.image.description="Unprivileged self-hosted GitHub Actions runner with git, jq, yq, gh, AWS CLI, PostgreSQL client, ffmpeg and Playwright Chromium system libraries" \
   org.opencontainers.image.licenses=MIT
 
 ARG TARGETARCH
@@ -25,6 +28,7 @@ ARG AWSCLI_SHA256_AMD64=c435cfde7e21708fb004da4e8cf18b6bb0a2b1da8069f542df5a6262
 ARG AWSCLI_SHA256_ARM64=c42638d9089dccc1ff2cec9c3aa7cd8559a557b37b0c5f7e9c997b46788b29e3
 # Must match the Playwright version the consuming repositories pin.
 ARG PLAYWRIGHT_VERSION=1.63.0
+ARG PG_CLIENT_MAJOR=19
 
 SHELL ["/bin/bash", "-Eeuo", "pipefail", "-c"]
 
@@ -32,6 +36,16 @@ RUN --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
   . /tmp/apt-mirror.sh \
   && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     ca-certificates curl ffmpeg gh git gzip jq libatomic1 python3 tar unzip xz-utils zip \
+  && rm -rf /var/lib/apt/lists/*
+
+COPY --chmod=0644 pgdg.asc /usr/share/keyrings/pgdg.asc
+RUN --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
+  printf '%s\n' 'Types: deb' 'URIs: https://apt.postgresql.org/pub/repos/apt' \
+    'Suites: noble-pgdg' 'Components: main' 'Signed-By: /usr/share/keyrings/pgdg.asc' \
+    >/etc/apt/sources.list.d/pgdg.sources \
+  && . /tmp/apt-mirror.sh \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+    "postgresql-client-${PG_CLIENT_MAJOR}" \
   && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=bind,source=apt-mirror.sh,target=/tmp/apt-mirror.sh \
