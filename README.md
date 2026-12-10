@@ -11,6 +11,9 @@ Image: `ghcr.io/blueblux/github-runner` (`linux/amd64`, `linux/arm64`).
 - The system libraries and fonts [Playwright](https://playwright.dev) 1.63.0 needs to run
   Chromium. The browser itself and Node.js are not on the image's `PATH`: jobs set up Node and
   run `playwright install chromium`, without `--with-deps` (that needs root).
+- [AWS CLI v2](https://docs.aws.amazon.com/cli/) 2.43.6 (`aws`), checked against a pinned sha256
+  taken from the signed release zips. No credentials are baked in: jobs supply them, e.g. with
+  `aws-actions/configure-aws-credentials` or `AWS_*` environment variables.
 - [yq](https://github.com/mikefarah/yq) 4.48.1 (mikefarah's Go yq; Ubuntu's `yq` package is a
   different, incompatible tool). The runner and yq downloads are checked against a pinned
   sha256.
