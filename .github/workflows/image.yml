@@ -46,6 +46,7 @@ jobs:
             [ "$(id -un)" = runner ]
             ./config.sh --version
             git --version; jq --version; yq --version; gh --version | head -1
+            aws --version
             python3 --version; ldconfig -p | grep -F libatomic.so.1 >/dev/null
             ffmpeg -hide_banner -version | sed -n 1p; ffprobe -hide_banner -version | sed -n 1p
             # Playwright jobs have no sudo, so the OS libraries Chromium needs must be in the image.
